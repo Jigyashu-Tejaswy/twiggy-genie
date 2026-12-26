@@ -13,10 +13,6 @@ from .understand import Facts, read
 from .toolbox import Toolbox
 
 
-def _money(d: dict) -> str:
-    return f"{d['name']} (₹{d['price']}, {d['eta_minutes']} min)"
-
-
 async def handle(text: str, user: dict, state: dict, tools: Toolbox) -> str:
     """Run one turn. Returns the reply text; agent.py adds the preview."""
     t = text.lower()
@@ -132,7 +128,7 @@ async def _find(facts: Facts, state: dict, tools: Toolbox) -> str:
         found = [x for x in r.data["restaurants"] if x["id"] == facts.restaurant_id]
         if not found:
             return "Nothing on that menu fits your diet, allergies and limits. Shall I look elsewhere?"
-        return await _add(found[0]["top_dishes"], found[0], quantity, "", tools)
+        return await _add(found[0]["top_dishes"][0], quantity, "", tools)
 
     wanted = facts.query or facts.cuisine
     words = facts.query.split()
@@ -144,7 +140,7 @@ async def _find(facts: Facts, state: dict, tools: Toolbox) -> str:
         r = await tools.call("search_restaurants", **{**base, **wording}, limit=3)
         if r.ok and r.data["restaurants"]:
             top = r.data["restaurants"][0]
-            return await _add(top["top_dishes"], top, quantity, note, tools)
+            return await _add(top["top_dishes"][0], quantity, note, tools)
         if not note:
             why = ("is off the menu for you because of your diet or allergies"
                    if r.ok and r.data["dishes_hidden_by_your_profile"] else "is not available within your limits")
@@ -153,10 +149,8 @@ async def _find(facts: Facts, state: dict, tools: Toolbox) -> str:
             "I will not relax your diet or allergies.")
 
 
-async def _add(dishes: list[dict], restaurant: dict, quantity: int, note: str, tools: Toolbox) -> str:
-    pick = dishes[0]
+async def _add(pick: dict, quantity: int, note: str, tools: Toolbox) -> str:
     r = await tools.call("add_to_cart", dish_id=pick["id"], quantity=quantity, replace_cart=True)
     if not r.ok:
         return r.data["message"]
-    lead = note or "How about this: "
-    return f"{lead}{_money(pick)} from {restaurant['name']}."
+    return f"{note}{pick['name']}." if note else f"I picked {pick['name']}, rated {pick['rating']}."

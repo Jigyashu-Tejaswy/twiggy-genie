@@ -8,6 +8,7 @@ from fastapi import Request
 
 from .errors import TwiggyError
 
+ENABLED = True      # the in-process evals switch this off
 _hits: dict[tuple, deque] = defaultdict(deque)
 
 
@@ -15,6 +16,8 @@ def rate_limit(name: str, limit: int, window_seconds: int = 60):
     """FastAPI dependency: at most `limit` calls per client IP per window."""
 
     def check(request: Request) -> None:
+        if not ENABLED:
+            return
         now = time.monotonic()
         if len(_hits) > 10_000:
             _hits.clear()

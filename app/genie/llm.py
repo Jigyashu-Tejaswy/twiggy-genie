@@ -18,7 +18,7 @@ log = logging.getLogger("genie.llm")
 PRICES = {
     "gemini-3.8-flash": (0.75, 3.75),
     "gemini-3.5-flash-lite": (0.30, 2.50),
-    "openai/gpt-oss-120b": (0.15, 0.60),
+    "openai/gpt-oss-120b": (0.33, 0.71),
 }
 
 
