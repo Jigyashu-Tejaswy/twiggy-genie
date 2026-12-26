@@ -80,11 +80,12 @@ def test_official_client_over_real_http(client, user):
     from mcp.client.streamable_http import streamablehttp_client
 
     token = user().token
-    server = uvicorn.Server(uvicorn.Config(app, port=8765, log_level="error", lifespan="off"))
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error", lifespan="off"))
     # lifespan="off": the session manager is already running in the test client,
     # so serve only the network path on that same loop.
     async def go():
-        async with streamablehttp_client("http://127.0.0.1:8765/mcp",
+        port = server.servers[0].sockets[0].getsockname()[1]     # port=0 picked a free one
+        async with streamablehttp_client(f"http://127.0.0.1:{port}/mcp",
                                          headers={"Authorization": f"Bearer {token}"}) as (r, w, _):
             async with ClientSession(r, w) as s:
                 info = await s.initialize()
