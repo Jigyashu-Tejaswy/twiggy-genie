@@ -35,6 +35,7 @@ mcp = FastMCP(
     "twiggy", instructions=INSTRUCTIONS,
     stateless_http=True,    # no session affinity: any instance can answer any call
     json_response=True,
+    log_level="WARNING",
     # The Host check protects local servers without auth. This one is public
     # and every request needs a bearer token.
     transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),

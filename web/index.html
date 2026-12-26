@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twiggy Genie</title>
+<meta name="description" content="Say what you feel like eating. Genie finds it, checks it against your diet and allergies, and orders only when you say yes.">
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<main id="welcome" hidden>
+  <section class="pitch">
+    <p class="brand"><img src="/static/icon.svg" alt="" width="28" height="28"> Twiggy Genie</p>
+    <h1>Say what you feel like eating.</h1>
+    <p class="lead">Genie finds it, keeps to your diet and allergies, and orders only when you say yes.</p>
+    <p class="label">Try it as</p>
+    <div class="personas" id="personas"></div>
+  </section>
+  <form class="card" id="auth">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-mode="signup" aria-selected="true">Create account</button>
+      <button type="button" role="tab" data-mode="login" aria-selected="false">Log in</button>
+    </div>
+    <label>Email <input name="email" type="email" autocomplete="email" required></label>
+    <label>Password <input name="password" type="password" minlength="8" required></label>
+    <div class="signup-only" id="signup-profile"></div>
+    <p class="error" role="alert" hidden></p>
+    <button class="primary" type="submit">Create account</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <p class="brand"><img src="/static/icon.svg" alt="" width="24" height="24"> Twiggy Genie</p>
+    <button id="open-profile" class="profile-chip" title="Edit profile"></button>
+    <nav>
+      <button id="open-connect">Connect Claude or Cursor</button>
+      <button id="new-chat">New chat</button>
+      <button id="logout">Log out</button>
+    </nav>
+  </header>
+
+  <section id="chat" aria-label="Chat with Genie">
+    <div id="log" aria-live="polite"></div>
+    <div id="chips"></div>
+    <form id="composer">
+      <button type="button" id="mic" aria-label="Speak your order" hidden></button>
+      <input id="message" maxlength="500" autocomplete="off" placeholder="Something spicy under ₹300, no peanuts" aria-label="Message">
+      <button class="primary" type="submit">Send</button>
+    </form>
+  </section>
+
+  <aside aria-label="Cart and orders">
+    <section id="cart"></section>
+    <section id="order" hidden></section>
+    <section id="guard" hidden></section>
+  </aside>
+</div>
+
+<dialog id="profile-dialog">
+  <form method="dialog">
+    <h2>Your profile</h2>
+    <p class="hint">Genie and every connected assistant must respect this. They cannot change it.</p>
+    <div id="profile-fields"></div>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="save">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="connect-dialog">
+  <form method="dialog">
+    <h2>Order from your own assistant</h2>
+    <p>Add this to Claude Desktop or Cursor. It uses the same tools and the same safety checks as this chat.</p>
+    <pre id="mcp-config"></pre>
+    <p class="hint">The token acts as you, so treat it like a password. Logging out here turns it off.</p>
+    <div class="actions"><button type="button" id="copy-config">Copy</button><button class="primary">Done</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
