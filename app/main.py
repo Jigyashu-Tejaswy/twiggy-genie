@@ -10,6 +10,7 @@ from .api import router
 from .catalog import DISHES, RESTAURANTS, load_catalog
 from .db import init_db
 from .errors import TwiggyError
+from .genie.routes import router as genie_router
 from .mcp_server import mcp, mcp_app
 
 
@@ -37,6 +38,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Twiggy Commerce API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(McpPath)
 app.include_router(router)
+app.include_router(genie_router)
 
 
 @app.exception_handler(TwiggyError)

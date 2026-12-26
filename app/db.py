@@ -112,6 +112,13 @@ orders = Table(
     Index("ix_orders_user_placed", "user_id", "placed_at"),
 )
 
+chats = Table(
+    "chats", metadata,                                  # Genie's conversation state, one per user
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("state", JSON, nullable=False),
+    Column("updated_at", Float, nullable=False),
+)
+
 guard_events = Table(
     "guard_events", metadata,                           # audit trail of blocked actions
     Column("id", Integer, primary_key=True, autoincrement=True),
