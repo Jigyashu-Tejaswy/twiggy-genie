@@ -20,7 +20,7 @@ from .config import settings
 from .db import cart_items, confirmations, engine, guard_events, orders, users
 from .errors import TwiggyError
 from .geo import travel_minutes
-from .policy import blocked_reasons
+from .policy import blocked_reasons, normalise_allergens, possible_allergens
 
 STATUSES = ("PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED")
 CANCELLABLE = ("PLACED", "ACCEPTED", "PREPARING")
@@ -184,9 +184,11 @@ def _new_confirmation(conn, user: dict, cart: dict, step: int) -> dict:
     return {"confirmation_id": cid, "expires_in_seconds": settings.confirmation_ttl_seconds}
 
 
-def preview_order(user: dict, max_total: int | None = None, max_eta_minutes: int | None = None) -> dict:
+def preview_order(user: dict, max_total: int | None = None, max_eta_minutes: int | None = None,
+                  exclude_allergens: list[str] | None = None, veg_only: bool = False) -> dict:
     """Price the cart and issue a confirmation id. Limits the user stated ("under 300",
-    "in 30 minutes") are checked here, so they hold even if the model misreads a price."""
+    "no peanuts") are checked here, so they hold even if the model misreads a menu."""
+    avoid = set(normalise_allergens(exclude_allergens))
     with engine.connect() as conn:
         rows = _cart_rows(conn, user)
     cart = _check_cart(user, "preview_order", rows)
@@ -198,6 +200,13 @@ def preview_order(user: dict, max_total: int | None = None, max_eta_minutes: int
         raise _guard(user, "preview_order", "TOO_SLOW",
                      f"Delivery takes {cart['eta_minutes']} minutes, above the {max_eta_minutes} minute limit.",
                      hint="Pick a faster dish or ask the user for more time.")
+    for x in rows:
+        clash = avoid & possible_allergens(x["dish"])
+        if clash or (veg_only and x["dish"]["veg_type"] != "veg"):
+            why = f"contains {', '.join(sorted(clash))}" if clash else "is not vegetarian"
+            raise _guard(user, "preview_order", "BREAKS_REQUEST",
+                         f"{x['dish']['name']} {why}, which the user asked to avoid in this order.",
+                         hint="Remove it with add_to_cart mode='set' quantity=0 and pick another dish.")
     with engine.begin() as conn:
         issued = _new_confirmation(conn, user, cart, step=1)
     return {**cart, **issued, "delivery_address": user["address"],

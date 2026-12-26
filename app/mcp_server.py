@@ -66,6 +66,9 @@ async def search_restaurants(
     max_eta_minutes: Annotated[int | None, Field(description="Latest delivery time in minutes")] = None,
     min_spice: Annotated[int | None, Field(description="0 to 5; use 4 for 'spicy'")] = None,
     max_spice: Annotated[int | None, Field(description="0 to 5; use 2 for 'mild'")] = None,
+    exclude_allergens: Annotated[list[str] | None, Field(
+        description="Extra allergens to avoid for this order; the user's saved ones always apply. "
+                    "dairy, egg, gluten, peanut, shellfish, soy, tree_nut")] = None,
     include_closed: Annotated[bool, Field(description="Also list closed restaurants; they cannot take orders")] = False,
     sort_by: Literal["relevance", "rating", "price", "eta"] = "relevance",
     limit: Annotated[int, Field(ge=1, le=20)] = 5,
@@ -75,7 +78,7 @@ async def search_restaurants(
     return SearchResult(**await _run(
         ctx, catalog.search, query=query, cuisine=cuisine, veg_only=veg_only, max_price=max_price,
         min_rating=min_rating, max_eta_minutes=max_eta_minutes, min_spice=min_spice,
-        max_spice=max_spice, include_closed=include_closed, sort_by=sort_by, limit=limit))
+        max_spice=max_spice, exclude_allergens=exclude_allergens, include_closed=include_closed, sort_by=sort_by, limit=limit))
 
 
 @mcp.tool(annotations=READ)
@@ -112,10 +115,14 @@ async def preview_order(
         description="The spending limit the user stated for this order, if any. The preview fails above it.")] = None,
     max_eta_minutes: Annotated[int | None, Field(
         description="The delivery time limit the user stated for this order, if any.")] = None,
+    exclude_allergens: Annotated[list[str] | None, Field(
+        description="Allergens the user asked to avoid in this order, beyond their saved ones.")] = None,
+    veg_only: Annotated[bool, Field(description="True if the user asked for vegetarian food.")] = False,
 ) -> Preview:
     """Check the whole cart and return a confirmation_id. Does not order anything. Show the
     user the items, total and address, and wait for a clear yes."""
-    return Preview(**await _run(ctx, orders.preview_order, max_total, max_eta_minutes))
+    return Preview(**await _run(ctx, orders.preview_order, max_total, max_eta_minutes,
+                               exclude_allergens, veg_only))
 
 
 @mcp.tool(annotations=FINAL)

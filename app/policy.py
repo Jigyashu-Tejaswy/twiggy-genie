@@ -8,6 +8,38 @@ from __future__ import annotations
 
 import re
 
+from .errors import TwiggyError
+
+# The allergens the dataset labels. Anything else cannot be checked, so we
+# reject it loudly instead of pretending the user is protected.
+ALLERGENS = ("dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut")
+_ALLERGEN_ALIASES = {
+    "peanuts": "peanut", "groundnut": "peanut", "groundnuts": "peanut",
+    "milk": "dairy", "lactose": "dairy", "wheat": "gluten",
+    "tree_nuts": "tree_nut", "treenut": "tree_nut", "treenuts": "tree_nut",
+    "cashew": "tree_nut", "almond": "tree_nut", "eggs": "egg", "soya": "soy",
+    "prawn": "shellfish", "prawns": "shellfish", "shrimp": "shellfish", "crab": "shellfish",
+}
+
+def normalise_allergens(values: list[str] | None) -> list[str]:
+    out: set[str] = set()
+    for value in values or []:
+        key = re.sub(r"[\s-]+", "_", str(value).strip().lower())
+        if key in ("", "none"):
+            continue
+        if key in ("nut", "nuts"):          # ambiguous, so assume the stricter reading
+            out |= {"peanut", "tree_nut"}
+            continue
+        key = _ALLERGEN_ALIASES.get(key, key)
+        if key not in ALLERGENS:
+            raise TwiggyError(
+                "UNKNOWN_ALLERGEN",
+                f"We have no menu data for '{str(value)[:40]}', so we cannot keep you safe from it.",
+                status=422, hint=f"Allergens we can check: {', '.join(ALLERGENS)}.")
+        out.add(key)
+    return sorted(out)
+
+
 DIET_ALLOWS = {
     "veg": {"veg"},
     "jain": {"veg"},                # and jain_friendly, checked below

@@ -17,11 +17,12 @@ from .db import engine
 from .db import restaurants as restaurants_t
 from .errors import TwiggyError
 from .geo import haversine_km, travel_minutes
-from .policy import blocked_reasons
+from .policy import blocked_reasons, normalise_allergens, possible_allergens
 
 RESTAURANTS: dict[str, dict] = {}
 DISHES: dict[str, dict] = {}
 MENUS: dict[str, list[dict]] = {}
+DISH_WORDS: set[str] = set()        # every word used in a dish name
 
 _STOPWORDS = {"a", "an", "the", "some", "for", "with", "and", "of", "me", "food", "dish", "please"}
 
@@ -37,6 +38,7 @@ def load_catalog() -> None:
         for row in conn.execute(select(dishes_t).order_by(dishes_t.c.id)).mappings():
             DISHES[row["id"]] = dict(row)
             MENUS[row["restaurant_id"]].append(DISHES[row["id"]])
+            DISH_WORDS.update(words_of(row["name"]))
 
 
 def get_restaurant(restaurant_id: str) -> dict:
@@ -87,30 +89,42 @@ def dish_view(user: dict, d: dict) -> dict:
     }
 
 
-def _words(text: str) -> list[str]:
+def words_of(text: str) -> list[str]:
     words = [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOPWORDS]
     # "biryanis" should find "Biryani"; leave short words and "ss" endings alone.
     return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words]
 
 
-def _text_score(query_words: list[str], *fields: str) -> float:
-    """Share of query words found in the fields, tolerating small typos."""
-    if not query_words:
-        return 1.0
-    haystack = {w for f in fields for w in _words(f)}
+def _overlap(query_words: list[str], text: str) -> float:
+    """Share of query words found in the text, tolerating small typos."""
+    haystack = set(words_of(text))
     hits = sum(1 for w in query_words
                if w in haystack or (len(w) > 4 and difflib.get_close_matches(w, haystack, 1, 0.82)))
     return hits / len(query_words)
+
+
+def _relevance(words: list[str], dish: dict, restaurant: dict) -> float:
+    """1.0 = the dish is what they asked for. A restaurant or cuisine match ranks below that."""
+    if not words:
+        return 1.0
+    score = _overlap(words, dish["name"])
+    # "dosa" means the dish, not everything sold at "Dosa Junction 7".
+    if (len(words) > 1 or words[0] not in DISH_WORDS) and _overlap(words, restaurant["name"]) == 1:
+        score = max(score, 0.9)
+    if _overlap(words, restaurant["cuisine"]) == 1:
+        score = max(score, 0.7)
+    return score
 
 
 def search(user: dict, *, query: str | None = None, cuisine: str | None = None,
            veg_only: bool = False, max_price: int | None = None,
            min_rating: float | None = None, max_eta_minutes: int | None = None,
            min_spice: int | None = None, max_spice: int | None = None,
-           include_closed: bool = False, include_blocked: bool = False,
+           exclude_allergens: list[str] | None = None, include_closed: bool = False, include_blocked: bool = False,
            sort_by: str = "relevance", limit: int = 5, dishes_per_restaurant: int = 3) -> dict:
     """Restaurants in the user's city that have at least one dish passing every filter."""
-    words = _words(query or "")
+    words = words_of(query or "")
+    avoid = set(normalise_allergens(exclude_allergens))
     results, hidden = [], 0
     for r in RESTAURANTS.values():
         if r["city"] != user["city"] or not (r["is_open"] or include_closed):
@@ -121,10 +135,9 @@ def search(user: dict, *, query: str | None = None, cuisine: str | None = None,
             continue
         if distance_km(user, r) > settings.max_delivery_km:
             continue
-        name_score = _text_score(words, r["name"]) if words else 0.0
         matches = []
         for d in MENUS[r["id"]]:
-            score = max(name_score, _text_score(words, d["name"], r["cuisine"]))
+            score = _relevance(words, d, r)
             if score < 0.6:
                 continue
             if veg_only and d["veg_type"] != "veg":
@@ -137,7 +150,7 @@ def search(user: dict, *, query: str | None = None, cuisine: str | None = None,
                 continue
             if max_eta_minutes is not None and dish_eta(user, d) > max_eta_minutes:
                 continue
-            if blocked_reasons(user, d) and not include_blocked:
+            if avoid & possible_allergens(d) or (blocked_reasons(user, d) and not include_blocked):
                 hidden += 1
                 continue
             matches.append((score, d))
