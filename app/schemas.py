@@ -13,8 +13,7 @@ class Dish(BaseModel):
     jain_friendly: bool
     spice_level: int = Field(description="0 (none) to 5 (very hot)")
     allergens: list[str]
-    price: int = Field(description="Rupees for one, before delivery")
-    price_with_delivery: int = Field(description="Rupees for one, including the delivery fee")
+    price: int = Field(description="Rupees for one. Delivery is free.")
     prep_minutes: int
     eta_minutes: int = Field(description="Prep time plus travel time to this user's address")
     rating: float
@@ -79,9 +78,7 @@ class Warning(BaseModel):
 class Cart(BaseModel):
     restaurant: RestaurantRef | None
     items: list[CartItem]
-    subtotal: int
-    delivery_fee: int
-    total: int = Field(description="Rupees the user pays, including delivery")
+    total: int = Field(description="Rupees the user pays")
     eta_minutes: int | None
     warnings: list[Warning]
 
@@ -100,8 +97,6 @@ class Order(BaseModel):
     minutes_left: int
     restaurant: RestaurantRef
     items: list[CartItem]
-    subtotal: int
-    delivery_fee: int
     total: int
     delivery_address: str
     eta_minutes: int

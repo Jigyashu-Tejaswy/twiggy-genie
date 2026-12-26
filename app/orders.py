@@ -60,12 +60,9 @@ def _cart_view(user: dict, rows: list[dict]) -> dict:
         "allergens": x["dish"]["allergens"],
     } for x in rows]
     if not rows:
-        return {"restaurant": None, "items": [], "subtotal": 0, "delivery_fee": 0, "total": 0,
-                "eta_minutes": None, "warnings": []}
+        return {"restaurant": None, "items": [], "total": 0, "eta_minutes": None, "warnings": []}
     r = catalog.RESTAURANTS[rows[0]["dish"]["restaurant_id"]]
-    subtotal = sum(i["line_total"] for i in items)
-    fee = catalog.delivery_fee(subtotal)
-    total = subtotal + fee
+    total = sum(i["line_total"] for i in items)
     warnings = []
     if total > settings.high_value_threshold:
         warnings.append({"code": "HIGH_VALUE", "message":
@@ -79,7 +76,7 @@ def _cart_view(user: dict, rows: list[dict]) -> dict:
                          f"{r['name']} is {km:.0f} km away and cannot deliver to this address."})
     return {
         "restaurant": {"id": r["id"], "name": r["name"]},
-        "items": items, "subtotal": subtotal, "delivery_fee": fee, "total": total,
+        "items": items, "total": total,
         "eta_minutes": max(x["dish"]["prep_minutes"] for x in rows) + travel_minutes(km),
         "warnings": warnings,
     }
@@ -195,7 +192,7 @@ def preview_order(user: dict, max_total: int | None = None, max_eta_minutes: int
     cart = _check_cart(user, "preview_order", rows)
     if max_total is not None and cart["total"] > max_total:
         raise _guard(user, "preview_order", "OVER_REQUESTED_LIMIT",
-                     f"The total is ₹{cart['total']} including delivery, above the ₹{max_total} limit.",
+                     f"The total is ₹{cart['total']}, above the ₹{max_total} limit.",
                      hint="Pick a cheaper dish or ask the user to raise the limit.")
     if max_eta_minutes is not None and cart["eta_minutes"] > max_eta_minutes:
         raise _guard(user, "preview_order", "TOO_SLOW",
@@ -238,8 +235,7 @@ def place_order(user: dict, confirmation_id: str) -> dict:
             r = catalog.RESTAURANTS[cart["restaurant"]["id"]]
             conn.execute(insert(orders).values(
                 id=order_id, user_id=user["id"], restaurant_id=r["id"], confirmation_id=c["id"],
-                items=cart["items"], subtotal=cart["subtotal"], delivery_fee=cart["delivery_fee"],
-                total=cart["total"], address=user["address"],
+                items=cart["items"], total=cart["total"], address=user["address"],
                 prep_minutes=max(x["dish"]["prep_minutes"] for x in rows),
                 travel_minutes=travel_minutes(catalog.distance_km(user, r)), placed_at=now))
             conn.execute(delete(cart_items).where(cart_items.c.user_id == user["id"]))
@@ -274,8 +270,7 @@ def _order_view(row: dict) -> dict:
         "order_id": row["id"], "status": status, "minutes_left": left,
         "restaurant": {"id": row["restaurant_id"],
                        "name": catalog.RESTAURANTS[row["restaurant_id"]]["name"]},
-        "items": row["items"], "subtotal": row["subtotal"], "delivery_fee": row["delivery_fee"],
-        "total": row["total"], "delivery_address": row["address"],
+        "items": row["items"], "total": row["total"], "delivery_address": row["address"],
         "eta_minutes": row["prep_minutes"] + row["travel_minutes"],
         "can_cancel": status in CANCELLABLE, "placed_at": row["placed_at"],
     }

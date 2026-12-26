@@ -145,10 +145,10 @@ def test_expensive_orders_ask_twice(user, budget, quantity, code):
     assert u.tool("place_order", confirmation_id=err["details"]["confirmation_id"])[0]
 
 
-def test_stated_limits_are_enforced_on_the_delivered_total(user):
+def test_stated_limits_are_enforced(user):
     u = user()
-    dish = find_dish(where=lambda d: 280 < d["price"] < 300)   # under 300, but not with delivery
-    u.tool("add_to_cart", dish_id=dish["id"])
+    dish = find_dish(where=lambda d: 280 < d["price"] < 300)
+    u.tool("add_to_cart", dish_id=dish["id"], quantity=2)
     assert u.tool("preview_order", max_total=300)[1]["code"] == "OVER_REQUESTED_LIMIT"
     assert u.tool("preview_order", max_eta_minutes=5)[1]["code"] == "TOO_SLOW"
 

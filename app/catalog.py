@@ -55,10 +55,6 @@ def get_dish(dish_id: str) -> dict:
     return d
 
 
-def delivery_fee(subtotal: int) -> int:
-    return 0 if subtotal >= settings.free_delivery_above else settings.delivery_fee
-
-
 def distance_km(user: dict, restaurant: dict) -> float:
     return haversine_km(user["lat"], user["lng"], restaurant["lat"], restaurant["lng"])
 
@@ -86,7 +82,6 @@ def dish_view(user: dict, d: dict) -> dict:
         "id": d["id"], "name": d["name"], "veg_type": d["veg_type"],
         "jain_friendly": d["jain_friendly"], "spice_level": d["spice_level"],
         "allergens": d["allergens"], "price": d["price"],
-        "price_with_delivery": d["price"] + delivery_fee(d["price"]),
         "prep_minutes": d["prep_minutes"], "eta_minutes": dish_eta(user, d), "rating": d["rating"],
         "allowed_for_you": not reasons, "blocked_because": [r["message"] for r in reasons],
     }

@@ -61,7 +61,7 @@ async def search_restaurants(
     cuisine: Annotated[str | None, Field(description="South Indian, North Indian, Chinese, Street Food, "
                                          "Healthy, Seafood, Biryani or Desserts")] = None,
     veg_only: bool = False,
-    max_price: Annotated[int | None, Field(description="Highest dish price in rupees, before delivery")] = None,
+    max_price: Annotated[int | None, Field(description="Highest dish price in rupees")] = None,
     min_rating: Annotated[float | None, Field(description="Lowest restaurant rating, 0 to 5")] = None,
     max_eta_minutes: Annotated[int | None, Field(description="Latest delivery time in minutes")] = None,
     min_spice: Annotated[int | None, Field(description="0 to 5; use 4 for 'spicy'")] = None,
@@ -101,7 +101,7 @@ async def add_to_cart(
 
 @mcp.tool(annotations=READ)
 async def view_cart(ctx: Context) -> Cart:
-    """Show the cart with prices, delivery fee, ETA and any warnings."""
+    """Show the cart with prices, ETA and any warnings."""
     return Cart(**await _run(ctx, orders.view_cart))
 
 

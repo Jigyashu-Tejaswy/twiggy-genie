@@ -103,8 +103,6 @@ orders = Table(
     # UNIQUE: even a bug in the code above it cannot turn one yes into two orders.
     Column("confirmation_id", ForeignKey("confirmations.id"), nullable=False, unique=True),
     Column("items", JSON, nullable=False),              # price and name snapshot
-    Column("subtotal", Integer, nullable=False),
-    Column("delivery_fee", Integer, nullable=False),
     Column("total", Integer, nullable=False),
     Column("address", String(200), nullable=False),
     Column("prep_minutes", Integer, nullable=False),

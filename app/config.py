@@ -33,8 +33,6 @@ class Settings(BaseModel):
     max_quantity_per_item: int = 50
 
     # Delivery
-    delivery_fee: int = 30
-    free_delivery_above: int = 499
     rider_speed_kmph: float = Field(25.0, gt=0)
     max_delivery_km: float = 25.0
 
