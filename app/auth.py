@@ -140,6 +140,25 @@ def user_from_token(token: str) -> dict | None:
     return dict(row) if row else None
 
 
+def user_by_id(user_id: int) -> dict:
+    with engine.connect() as conn:
+        return dict(conn.execute(select(*_PROFILE_COLUMNS).where(users.c.id == user_id)).mappings().one())
+
+
+def ensure_demo_users() -> None:
+    """The test logins listed in the README. Safe to run on every start."""
+    for email, name, diet, allergens, city in (
+        ("asha@twiggy.demo", "Asha", "veg", ["peanut"], "Bengaluru"),
+        ("rohan@twiggy.demo", "Rohan", "nonveg", ["shellfish"], "Mumbai"),
+        ("meera@twiggy.demo", "Meera", "jain", ["gluten"], "Delhi"),
+    ):
+        try:
+            signup(email, "twiggy-demo", name=name, diet=diet, allergens=allergens, city=city)
+        except TwiggyError as e:
+            if e.code != "EMAIL_TAKEN":
+                raise
+
+
 def update_profile(user_id: int, changes: dict[str, Any]) -> dict:
     values: dict[str, Any] = {}
     if changes.get("name") is not None:

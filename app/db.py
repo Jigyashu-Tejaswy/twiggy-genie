@@ -119,6 +119,14 @@ chats = Table(
     Column("updated_at", Float, nullable=False),
 )
 
+group_links = Table(
+    "group_links", metadata,                            # shared links that let friends add dishes
+    Column("id", String(40), primary_key=True),
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("activity", JSON, nullable=False),
+    Column("expires_at", Float, nullable=False),
+)
+
 guard_events = Table(
     "guard_events", metadata,                           # audit trail of blocked actions
     Column("id", Integer, primary_key=True, autoincrement=True),
