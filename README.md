@@ -4,7 +4,7 @@ Order food from any AI assistant over MCP, or from Twiggy's own chat. Built for 
 
 > "order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian"
 
-**Live app:** _add the deployed URL here_ · **MCP endpoint:** `<live URL>/mcp` · **Design notes:** [ARCHITECTURE.md](ARCHITECTURE.md)
+**Live app:** https://twiggy-genie-g57y.onrender.com · **MCP endpoint:** https://twiggy-genie-g57y.onrender.com/mcp · **Design notes:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 The main idea: **the model suggests, code decides.** Diet, allergies, limits and the final "yes" are enforced in code, so a confused model or an injected menu cannot get past them.
 
@@ -41,7 +41,7 @@ curl -X POST $URL/api/eval/token -H 'Content-Type: application/json' \
   "args": ["-y", "mcp-remote", "<live URL>/mcp", "--header", "Authorization: Bearer tw_..."]}}}
 ```
 
-**MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, enter `<live URL>/mcp` and the bearer token.
+**MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, enter https://twiggy-genie-g57y.onrender.com/mcp and the bearer token.
 
 ## Run it locally
 
